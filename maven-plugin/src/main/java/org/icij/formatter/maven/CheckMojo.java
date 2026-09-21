@@ -7,7 +7,7 @@ import org.apache.maven.plugins.annotations.Mojo;
 
 import java.util.List;
 
-@Mojo(name = "check", defaultPhase = LifecyclePhase.PROCESS_SOURCES)
+@Mojo(name = "lint", defaultPhase = LifecyclePhase.PROCESS_SOURCES)
 public class CheckMojo extends AbstractFormatterMojo {
 
     @Override
