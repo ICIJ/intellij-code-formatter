@@ -42,6 +42,15 @@ public abstract class AbstractFormatterMojo extends AbstractMojo {
     @Parameter(property = "formatter.skip", defaultValue = "false")
     boolean skip;
 
+    @Parameter(property = "formatter.includes")
+    List<String> includes;
+
+    @Parameter(property = "formatter.excludes")
+    List<String> excludes;
+
+    @Parameter
+    List<File> directories;
+
     @Parameter(defaultValue = "${plugin}", readonly = true, required = true)
     PluginDescriptor pluginDescriptor;
 
@@ -69,6 +78,13 @@ public abstract class AbstractFormatterMojo extends AbstractMojo {
      */
     static List<String> buildCommand(String javaExecutable, File coreJar, File codeStyleFile,
                                       boolean checkOnly, File directory) {
+        return buildCommand(javaExecutable, coreJar, codeStyleFile, checkOnly,
+                directory != null ? List.of(directory) : List.of(), null, null);
+    }
+
+    static List<String> buildCommand(String javaExecutable, File coreJar, File codeStyleFile,
+                                      boolean checkOnly, List<File> directories,
+                                      List<String> includes, List<String> excludes) {
         var command = new ArrayList<String>();
         command.add(javaExecutable);
         command.addAll(ADD_OPENS_FLAGS);
@@ -82,7 +98,23 @@ public abstract class AbstractFormatterMojo extends AbstractMojo {
         if (checkOnly) {
             command.add("--check");
         }
-        command.add(directory.getAbsolutePath());
+        if (includes != null) {
+            for (var inc : includes) {
+                command.add("--include");
+                command.add(inc);
+            }
+        }
+        if (excludes != null) {
+            for (var exc : excludes) {
+                command.add("--exclude");
+                command.add(exc);
+            }
+        }
+        if (directories != null) {
+            for (var dir : directories) {
+                command.add(dir.getAbsolutePath());
+            }
+        }
         return command;
     }
 
@@ -151,14 +183,25 @@ public abstract class AbstractFormatterMojo extends AbstractMojo {
             getLog().info("Skipping intellij-code-formatter (formatter.skip=true)");
             return;
         }
-        if (directory == null || !directory.isDirectory()) {
-            getLog().info("Skipping intellij-code-formatter: " + directory + " is not a directory");
-            return;
+
+        List<File> targetDirectories;
+        if (directories != null && !directories.isEmpty()) {
+            targetDirectories = directories.stream().filter(d -> d != null && d.isDirectory()).toList();
+            if (targetDirectories.isEmpty()) {
+                getLog().info("Skipping intellij-code-formatter: none of the configured directories exist or are directories");
+                return;
+            }
+        } else {
+            if (directory == null || !directory.isDirectory()) {
+                getLog().info("Skipping intellij-code-formatter: " + directory + " is not a directory");
+                return;
+            }
+            targetDirectories = List.of(directory);
         }
 
         var coreJar = resolveCoreJar();
         var javaExecutable = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
-        var command = buildCommand(javaExecutable, coreJar, codeStyle, checkOnly(), directory);
+        var command = buildCommand(javaExecutable, coreJar, codeStyle, checkOnly(), targetDirectories, includes, excludes);
 
         var result = runProcess(command);
         handleExitCode(result.exitCode(), result.report());

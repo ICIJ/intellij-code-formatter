@@ -75,6 +75,42 @@ class ForkIntegrationTest {
                 "expected the failure message to name " + badFile + ", was:\n" + failure.getMessage());
     }
 
+    @Test
+    void checkWithExcludes_skipsViolationsInExcludedPaths(@TempDir Path tempDir) throws Exception {
+        var coreJar = new File(System.getProperty("formatterCoreJar"));
+        assumeTrue(coreJar.isFile(),
+                "formatter-core jar not built yet; run `./mvnw package` from the repo root first: " + coreJar);
+
+        var srcDir = tempDir.resolve("src/main/java");
+        Files.createDirectories(srcDir);
+        var goodFile = srcDir.resolve("Good.java");
+        Files.writeString(goodFile, """
+                public class Good {
+                    public void m() {
+                        int x = 1;
+                    }
+                }
+                """);
+
+        var generatedDir = srcDir.resolve("generated");
+        Files.createDirectories(generatedDir);
+        var unformattedGenerated = generatedDir.resolve("Generated.java");
+        Files.writeString(unformattedGenerated, "public class Generated{public void m(){int x=1;}}\n");
+
+        var codeStyle = classpathResourceAsFile("/icij-codestyle.xml", tempDir);
+        var javaExecutable = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
+
+        // Without exclude, check reports non-compliant generated file (exit code 1)
+        assertEquals(1, run(AbstractFormatterMojo.buildCommand(
+                javaExecutable, coreJar, codeStyle, true, List.of(srcDir.toFile()), null, null)),
+                "expected check to report the non-compliant generated file when unexcluded");
+
+        // With exclude, check passes (exit code 0)
+        assertEquals(0, run(AbstractFormatterMojo.buildCommand(
+                javaExecutable, coreJar, codeStyle, true, List.of(srcDir.toFile()), null, List.of("**/generated/**"))),
+                "expected check to pass when the unformatted file is excluded");
+    }
+
     /**
      * Extracts a classpath resource to a real file.
      *
