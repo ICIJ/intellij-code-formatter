@@ -3,28 +3,33 @@ package com.intellij.formatter;
 import com.intellij.formatter.config.CodeStyleLoader;
 import com.intellij.formatter.core.DirectoryFormatter;
 import com.intellij.formatter.core.FormatReport;
+import com.intellij.formatter.core.JavaFileTraverser;
 import org.jdom.JDOMException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import static com.intellij.formatter.bootstrap.FormatterBootstrap.initialize;
 
 /**
  * Command-line application for formatting Java source files using IntelliJ IDEA's
  * formatting engine.
  *
- * <p>This application recursively formats (or checks) every {@code .java} file
- * under a directory, using IntelliJ's native formatting engine.</p>
+ * <p>This application recursively formats (or checks) every matching {@code .java} file
+ * under one or more directories, using IntelliJ's native formatting engine.</p>
  *
  * <h2>Usage</h2>
  * <pre>{@code
- * java -jar formatter.jar [options] <directory>
+ * java -jar formatter.jar [options] <directory>...
  *
  * Options:
- *   --style, -s <path>    Load IntelliJ code style from XML file (defaults to the
- *                         bundled ICIJ code style when omitted)
- *   --check               Check formatting without writing changes
- *   --help, -h            Show this help message
+ *   --style, -s <path>      Load IntelliJ code style from XML file (defaults to the
+ *                           bundled ICIJ code style when omitted)
+ *   --include, -i <pattern> File mask to include (repeatable, defaults to **\/*.java)
+ *   --exclude, -e <pattern> File or directory mask to exclude (repeatable,
+ *                           replaces default excludes when specified)
+ *   --check                 Check formatting without writing changes
+ *   --help, -h              Show this help message
  * }</pre>
  *
  * <h2>Examples</h2>
@@ -32,11 +37,17 @@ import static com.intellij.formatter.bootstrap.FormatterBootstrap.initialize;
  * # Format every .java file under src/main/java
  * java -jar formatter.jar src/main/java
  *
+ * # Format multiple directories in a single pass
+ * java -jar formatter.jar src/main/java src/test/java
+ *
  * # Format with custom code style
  * java -jar formatter.jar --style codestyle.xml src/main/java
  *
  * # Verify formatting without writing changes (for CI)
  * java -jar formatter.jar --check src/main/java
+ *
+ * # Filter files by glob pattern
+ * java -jar formatter.jar --include "**\/*Service.java" --exclude "**\/generated/**" src/main/java
  * }</pre>
  *
  * @see DirectoryFormatter
@@ -63,9 +74,11 @@ public final class JetbrainsFormatterApplication {
             System.exit(EXIT_ERROR);
         }
 
-        String directoryPath = null;
+        var directoryPaths = new ArrayList<String>();
         String stylePath = null;
         var checkOnly = false;
+        var includes = new ArrayList<String>();
+        var excludes = new ArrayList<String>();
 
         for (var i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -82,7 +95,25 @@ public final class JetbrainsFormatterApplication {
                     if (i + 1 < args.length) {
                         stylePath = args[++i];
                     } else {
-                        System.err.println("Error: --style requires a value");
+                        System.err.println("Error: " + args[i] + " requires a value");
+                        printUsage();
+                        System.exit(EXIT_ERROR);
+                    }
+                }
+                case "--include", "-i" -> {
+                    if (i + 1 < args.length) {
+                        includes.add(args[++i]);
+                    } else {
+                        System.err.println("Error: " + args[i] + " requires a value");
+                        printUsage();
+                        System.exit(EXIT_ERROR);
+                    }
+                }
+                case "--exclude", "-e" -> {
+                    if (i + 1 < args.length) {
+                        excludes.add(args[++i]);
+                    } else {
+                        System.err.println("Error: " + args[i] + " requires a value");
                         printUsage();
                         System.exit(EXIT_ERROR);
                     }
@@ -97,28 +128,27 @@ public final class JetbrainsFormatterApplication {
                         System.err.println("Error: Unknown option: " + args[i]);
                         printUsage();
                         System.exit(EXIT_ERROR);
-                    } else if (directoryPath == null) {
-                        directoryPath = args[i];
                     } else {
-                        System.err.println(
-                                "Error: Multiple directories specified: " + directoryPath + " and " + args[i]);
-                        printUsage();
-                        System.exit(EXIT_ERROR);
+                        directoryPaths.add(args[i]);
                     }
                 }
             }
         }
 
-        if (directoryPath == null) {
+        if (directoryPaths.isEmpty()) {
             System.err.println("Error: No directory specified");
             printUsage();
             System.exit(EXIT_ERROR);
         }
 
-        var directory = Path.of(directoryPath);
-        if (!Files.isDirectory(directory)) {
-            System.err.println("Error: Not a directory: " + directoryPath);
-            System.exit(EXIT_ERROR);
+        var directories = new ArrayList<Path>();
+        for (var dirPath : directoryPaths) {
+            var dir = Path.of(dirPath);
+            if (!Files.isDirectory(dir)) {
+                System.err.println("Error: Not a directory: " + dirPath);
+                System.exit(EXIT_ERROR);
+            }
+            directories.add(dir);
         }
 
         try {
@@ -129,8 +159,12 @@ public final class JetbrainsFormatterApplication {
             new CodeStyleLoader(stylePath).applyFromXml();
             System.err.println("Code style loaded successfully");
 
-            System.err.println((checkOnly ? "Checking: " : "Formatting: ") + directoryPath);
-            var report = checkOnly ? DirectoryFormatter.check(directory) : DirectoryFormatter.format(directory);
+            System.err.println((checkOnly ? "Checking: " : "Formatting: ") + String.join(", ", directoryPaths));
+            var effectiveIncludes = includes.isEmpty() ? JavaFileTraverser.DEFAULT_INCLUDES : includes;
+            var effectiveExcludes = excludes.isEmpty() ? JavaFileTraverser.DEFAULT_EXCLUDES : excludes;
+            var report = checkOnly
+                    ? DirectoryFormatter.check(directories, effectiveIncludes, effectiveExcludes)
+                    : DirectoryFormatter.format(directories, effectiveIncludes, effectiveExcludes);
             System.exit(printReportAndComputeExitCode(report, checkOnly));
         } catch (IOException | JDOMException | IllegalStateException e) {
             System.err.println("Error: " + e.getMessage());
@@ -166,7 +200,7 @@ public final class JetbrainsFormatterApplication {
     }
 
     private static void printUsage() {
-        System.err.println("Usage: idea-format [options] <directory>");
+        System.err.println("Usage: idea-format [options] <directory>...");
         System.err.println("Try 'idea-format --help' for more information.");
     }
 
@@ -174,27 +208,33 @@ public final class JetbrainsFormatterApplication {
         System.out.println("idea-format " + VERSION + " - IntelliJ IDEA Code Formatter");
         System.out.println();
         System.out.println(
-                "Recursively formats .java files under a directory using IntelliJ IDEA's formatting engine.");
+                "Recursively formats .java files under one or more directories using IntelliJ IDEA's formatting engine.");
         System.out.println();
         System.out.println("USAGE:");
-        System.out.println("    idea-format [OPTIONS] <directory>");
+        System.out.println("    idea-format [OPTIONS] <directory>...");
         System.out.println();
         System.out.println("ARGUMENTS:");
-        System.out.println("    <directory>          Directory to search recursively for .java files");
+        System.out.println("    <directory>...       One or more directories to search recursively for .java files");
         System.out.println();
         System.out.println("OPTIONS:");
-        System.out.println("    -s, --style <path>  Load IntelliJ code style from XML file");
-        System.out.println("                        (defaults to the bundled ICIJ code style when omitted)");
-        System.out.println("    --check              Check formatting without writing changes");
-        System.out.println("    -h, --help           Show this help message");
-        System.out.println("    -v, --version        Show version information");
+        System.out.println("    -s, --style <path>      Load IntelliJ code style from XML file");
+        System.out.println("                            (defaults to the bundled ICIJ code style when omitted)");
+        System.out.println("    -i, --include <pattern> File mask to include (repeatable, defaults to **/*.java)");
+        System.out.println("    -e, --exclude <pattern> File or directory mask to exclude (repeatable,");
+        System.out.println("                            defaults to .git, build, target, out, node_modules)");
+        System.out.println("    --check                 Check formatting without writing changes");
+        System.out.println("    -h, --help              Show this help message");
+        System.out.println("    -v, --version           Show version information");
         System.out.println();
-        System.out.println("EXCLUDED DIRECTORIES (skipped at any depth):");
-        System.out.println("    .git, build, target, out, node_modules");
+        System.out.println("DEFAULT EXCLUDES (skipped at any depth unless overridden with -e/--exclude):");
+        System.out.println("    **/.git/**, **/target/**, **/build/**, **/out/**, **/node_modules/**");
         System.out.println();
         System.out.println("EXAMPLES:");
         System.out.println("    idea-format src/main/java");
+        System.out.println("    idea-format src/main/java src/test/java");
         System.out.println("    idea-format --check src/main/java");
+        System.out.println("    idea-format --include \"**/*Service.java\" src/main/java");
+        System.out.println("    idea-format --exclude \"**/generated/**\" src/main/java");
         System.out.println("    idea-format --style codestyle.xml src/main/java");
         System.out.println();
         System.out.println("EXIT CODES:");

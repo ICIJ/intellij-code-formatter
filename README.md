@@ -59,15 +59,21 @@ Using the wrapper script:
 # Format every .java file under a directory (recursively)
 ./formatter-core/scripts/idea-format src/main/java
 
+# Format multiple directories in a single pass
+./formatter-core/scripts/idea-format src/main/java src/test/java
+
 # Check formatting without writing changes (exit 1 if anything is non-compliant)
 ./formatter-core/scripts/idea-format --check src/main/java
+
+# Filter with include or exclude glob patterns
+./formatter-core/scripts/idea-format --include "**/*Service.java" src/main/java
+./formatter-core/scripts/idea-format --exclude "**/generated/**" src/main/java
 
 # Format with custom code style
 ./formatter-core/scripts/idea-format --style my-codestyle.xml src/main/java
 ```
 
-`.git`, `build`, `target`, `out`, and `node_modules` directories are skipped
-automatically, at any depth.
+By default, files matching `DEFAULT_EXCLUDES` (`**/.git/**`, `**/target/**`, `**/build/**`, `**/out/**`, `**/node_modules/**`) are skipped automatically at any depth. Specifying custom `--exclude` (`-e`) patterns replaces these defaults without hidden magic, giving full control over exclusions.
 
 ### Custom Code Style
 
@@ -140,12 +146,58 @@ To fix files instead of failing the build, use the `format` goal instead of
 mvn org.icij:intellij-code-formatter-maven-plugin:format
 ```
 
-Both goals only scan `${project.build.sourceDirectory}` (`src/main/java` by
+### Configuration Options
+
+The plugin supports configuring target directories, custom includes, and excludes:
+
+```xml
+<plugin>
+  <groupId>org.icij</groupId>
+  <artifactId>intellij-code-formatter-maven-plugin</artifactId>
+  <version>{{version}}</version>
+  <configuration>
+    <!-- Optional: Multiple source directories in a single pass -->
+    <!-- (defaults to single directory: ${project.build.sourceDirectory}) -->
+    <directories>
+      <directory>${project.basedir}/src/main/java</directory>
+      <directory>${project.basedir}/src/test/java</directory>
+    </directories>
+
+    <!-- Optional: Include file patterns (defaults to **/*.java) -->
+    <includes>
+      <include>**/*.java</include>
+    </includes>
+
+    <!-- Optional: Exclude patterns (defaults to **/.git/**, **/target/**, **/build/**, **/out/**, **/node_modules/**) -->
+    <!-- Supplying custom excludes replaces the defaults completely (no hidden magic) -->
+    <excludes>
+      <exclude>**/generated/**</exclude>
+      <exclude>**/*Generated*.java</exclude>
+    </excludes>
+  </configuration>
+  <executions>
+    <execution>
+      <goals><goal>check</goal></goals>
+    </execution>
+  </executions>
+</plugin>
+```
+
+| Parameter | Type | Property | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `directories` | `List<File>` | | `${project.build.sourceDirectory}` | One or more directories to scan recursively for Java files in a single pass. |
+| `directory` | `File` | | `${project.build.sourceDirectory}` | Single target directory used when `<directories>` is not specified. |
+| `includes` | `List<String>` | `formatter.includes` | `**/*.java` | Glob patterns of files to format/check. |
+| `excludes` | `List<String>` | `formatter.excludes` | `**/.git/**`, `**/target/**`, `**/build/**`, `**/out/**`, `**/node_modules/**` | Glob patterns of files or directories to exclude. When specified, completely replaces default exclusions without hidden magic. |
+| `codeStyle` | `File` | | Bundled ICIJ style | Custom IntelliJ code style XML file. |
+| `skip` | `boolean` | `formatter.skip` | `false` | Skips plugin execution. |
+
+By default, both goals scan `${project.build.sourceDirectory}` (`src/main/java` by
 default) for `.java` files. Internally, each goal forks a `java` subprocess
 running `formatter-core`'s CLI with the `--add-opens` flags it requires —
 this is necessary because those flags can't be applied to your build's
 already-running Maven JVM, so expect each bound module to pay a small
-(~2-3 second) JVM startup cost.
+(~2-3 second) JVM startup cost. Running multiple directories in a single pass via `<directories>` avoids paying this startup cost multiple times.
 
 ### Packaging and the first run
 

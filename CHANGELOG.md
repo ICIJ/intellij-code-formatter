@@ -36,6 +36,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 - `--check` CLI flag: verifies formatting without writing changes, for use
   as a CI gate (exit code `1` if any file is not formatted correctly)
+- File and directory filtering/masking via `--include` (`-i`) and `--exclude` (`-e`)
+  repeatable CLI options, and `<includes>` and `<excludes>` Maven plugin parameters.
+- Multi-directory traversal: format and check multiple directories in a single pass
+  via CLI `<directory>...` arguments and the `<directories>` Maven plugin parameter,
+  avoiding repeated JVM startup costs.
+- Transparent default exclusions: extracted previously hardcoded directory exclusions
+  (`.git`, `build`, `target`, `out`, `node_modules`) into public, configurable defaults
+  (`DEFAULT_EXCLUDES` and `DEFAULT_INCLUDES` in `JavaFileTraverser`). Specifying custom
+  excludes replaces defaults completely with no hidden magic.
+- Directory subtree pruning during tree traversal when matching exclude patterns.
 - New `intellij-code-formatter-maven-plugin` module: a Maven plugin with
   `check` (lint, fails the build) and `format` (auto-fix) goals, both bound
   by default to `process-sources`, using a codestyle fixed in the plugin's

@@ -1,7 +1,5 @@
 package org.icij.formatter.maven;
 
-import org.apache.maven.plugin.MojoExecutionException;
-import org.apache.maven.plugin.MojoFailureException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -10,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AbstractFormatterMojoExecuteTest {
@@ -43,6 +40,19 @@ class AbstractFormatterMojoExecuteTest {
         mojo.skip = false;
         mojo.directory = tempDir.resolve("does-not-exist").toFile();
         // pluginDescriptor left null on purpose, for the same reason as above.
+
+        assertDoesNotThrow(mojo::execute);
+        assertTrue(mojo.handledExitCodes.isEmpty());
+    }
+
+    @Test
+    void allConfiguredDirectoriesMissing_returnsWithoutTouchingAnythingElse(@TempDir Path tempDir) {
+        var mojo = new RecordingMojo();
+        mojo.skip = false;
+        mojo.directories = List.of(
+                tempDir.resolve("missing1").toFile(),
+                tempDir.resolve("missing2").toFile()
+        );
 
         assertDoesNotThrow(mojo::execute);
         assertTrue(mojo.handledExitCodes.isEmpty());
