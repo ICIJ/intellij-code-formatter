@@ -20,8 +20,6 @@ import lombok.Getter;
 public class PomModelService extends PomModelImpl {
     @Getter
     private final PostprocessReformattingAspect reformattingAspect = new MinimalPostprocessReformattingAspect();
-    @Getter
-    private final TreeAspect treeAspect = new TreeAspect();
 
     /**
      * Creates a new POM model service for the specified project.
@@ -32,14 +30,15 @@ public class PomModelService extends PomModelImpl {
         super(project);
     }
 
+    public TreeAspect getTreeAspect() {
+        return getModelAspect(TreeAspect.class);
+    }
+
     @Override
     @SuppressWarnings("unchecked")
     public <T extends PomModelAspect> T getModelAspect(Class<T> aClass) {
         if (aClass == PostprocessReformattingAspect.class) {
             return (T) reformattingAspect;
-        }
-        if (aClass == TreeAspect.class) {
-            return (T) treeAspect;
         }
         return super.getModelAspect(aClass);
     }

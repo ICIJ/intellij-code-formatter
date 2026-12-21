@@ -108,11 +108,11 @@ public class LanguageExtensionsRegistrar {
         debug(COMPONENT, "Registering language group: " + groupId);
 
         switch (group) {
-            case JAVA -> registerJava();
+            case JAVA -> registerJava(extensionArea, rootDisposable);
             case KOTLIN -> {
                 // Kotlin may need Java for some type resolution
                 if (!registeredLanguages.contains(LanguageGroup.JAVA.name())) {
-                    registerJava();
+                    registerJava(extensionArea, rootDisposable);
                     registeredLanguages.add(LanguageGroup.JAVA.name());
                 }
                 registerKotlin(extensionArea, rootDisposable);
@@ -186,6 +186,13 @@ public class LanguageExtensionsRegistrar {
         try {
             ExtensionPoint<FormattingService> ep = extensionArea.getExtensionPoint("com.intellij.formattingService");
             ep.registerExtension(new CoreFormattingService(), rootDisposable);
+            // Platform-level post-format processors from META-INF/LangExtensions.xml
+            tryRegisterExtension(extensionArea, rootDisposable, "com.intellij.postFormatProcessor",
+                                 "com.intellij.formatting.LineWrappingPostFormatProcessor",
+                                 "LineWrappingPostFormatProcessor");
+            tryRegisterExtension(extensionArea, rootDisposable, "com.intellij.postFormatProcessor",
+                                 "com.intellij.formatting.LineCommentAddSpacePostFormatProcessor",
+                                 "LineCommentAddSpacePostFormatProcessor");
             formattingServiceRegistered = true;
             debug(COMPONENT, "Registered CoreFormattingService");
         } catch (Exception e) {
@@ -197,7 +204,7 @@ public class LanguageExtensionsRegistrar {
      * Registers Java language support.
      */
     @SuppressWarnings("deprecation")
-    private static void registerJava() {
+    private static void registerJava(ExtensionsAreaImpl extensionArea, Disposable rootDisposable) {
         if (registeredLanguages.contains("JAVA_INTERNAL"))
             return;
 
@@ -209,6 +216,14 @@ public class LanguageExtensionsRegistrar {
                                     "com.intellij.java.frontback.psi.impl.syntax.JavaSyntaxDefinitionExtension");
         tryRegisterElementTypeConverter(JavaLanguage.INSTANCE,
                                         "com.intellij.lang.java.syntax.JavaElementTypeConverterExtension");
+
+        // Java pre/post format processors from META-INF/JavaPlugin.xml
+        tryRegisterExtension(extensionArea, rootDisposable, "com.intellij.preFormatProcessor",
+                             "com.intellij.psi.impl.source.codeStyle.FormatCommentsProcessor",
+                             "FormatCommentsProcessor");
+        tryRegisterExtension(extensionArea, rootDisposable, "com.intellij.postFormatProcessor",
+                             "com.intellij.psi.impl.source.codeStyle.BracePostFormatProcessor",
+                             "BracePostFormatProcessor");
 
         registeredLanguages.add("JAVA_INTERNAL");
         debug(COMPONENT, "Registered Java");
@@ -355,7 +370,9 @@ public class LanguageExtensionsRegistrar {
                                              String extensionPointName, String implementationClassName,
                                              String logLabel) {
         try {
-            var instance = Class.forName(implementationClassName).getDeclaredConstructor().newInstance();
+            var constructor = Class.forName(implementationClassName).getDeclaredConstructor();
+            constructor.setAccessible(true);
+            var instance = constructor.newInstance();
 
             var getEpMethod = extensionArea.getClass().getMethod("getExtensionPointIfRegistered", String.class);
             var ep = getEpMethod.invoke(extensionArea, extensionPointName);

@@ -349,7 +349,7 @@
               <goal>wget</goal>
             </goals>
             <configuration>
-              <url>https://download-cdn.jetbrains.com/idea/idea-${idea.version}.win.zip</url>
+              <url>https://download.jetbrains.com/idea/idea-${idea.version}.win.zip</url>
               <unpack>true</unpack>
               <outputDirectory>${project.build.directory}/ide</outputDirectory>
               <includes>
@@ -507,7 +507,6 @@
                     <exclude>com/intellij/ide/ui/**</exclude>
                     <exclude>com/intellij/ide/wizard/**</exclude>
                     <exclude>com/intellij/ide/browsers/**</exclude>
-                    <exclude>com/intellij/ide/todo/**</exclude>
                     <exclude>com/intellij/ide/projectView/**</exclude>
                     <exclude>com/intellij/ide/favoritesTreeView/**</exclude>
                     <exclude>com/intellij/ide/hierarchy/**</exclude>
