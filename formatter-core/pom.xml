@@ -636,6 +636,90 @@
                     <exclude>com/intellij/java/terminal/**</exclude>
                     <exclude>com/intellij/java/ultimate/**</exclude>
                     <exclude>com/intellij/java/execution/**</exclude>
+                    <exclude>com/intellij/java/codeserver/**</exclude>
+                    <exclude>com/intellij/java/workspace/**</exclude>
+                    <!-- Kotlin compiler / K2 / semantic analysis / non-formatter IDE features -->
+                    <exclude>org/jetbrains/kotlin/fir/**</exclude>
+                    <exclude>org/jetbrains/kotlin/analysis/**</exclude>
+                    <exclude>org/jetbrains/kotlin/resolve/**</exclude>
+                    <exclude>org/jetbrains/kotlin/light/**</exclude>
+                    <exclude>org/jetbrains/kotlin/serialization/**</exclude>
+                    <exclude>org/jetbrains/kotlin/metadata/**</exclude>
+                    <exclude>org/jetbrains/kotlin/protobuf/**</exclude>
+                    <exclude>org/jetbrains/kotlin/load/**</exclude>
+                    <exclude>org/jetbrains/kotlin/diagnostics/**</exclude>
+                    <exclude>org/jetbrains/kotlin/library/**</exclude>
+                    <exclude>org/jetbrains/kotlin/config/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/k2/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/codeInsight/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/base/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/intentions/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/codeinsights/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/caches/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/jvm/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/highlighter/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/parameterInfo/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/configuration/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/maven/**</exclude>
+                    <exclude>org/jetbrains/kotlin/idea/statistics/**</exclude>
+                    <!-- Non-formatter Groovy & UAST subsystems -->
+                    <exclude>org/jetbrains/plugins/groovy/intentions/**</exclude>
+                    <exclude>org/jetbrains/plugins/groovy/annotator/**</exclude>
+                    <exclude>org/jetbrains/plugins/groovy/ext/**</exclude>
+                    <exclude>org/jetbrains/uast/**</exclude>
+                    <!-- Non-formatter CodeInsight & CodeInspection subsystems (keeps multiverse) -->
+                    <exclude>com/intellij/codeInsight/daemon/**</exclude>
+                    <exclude>com/intellij/codeInsight/completion/**</exclude>
+                    <exclude>com/intellij/codeInsight/hints/**</exclude>
+                    <exclude>com/intellij/codeInsight/template/**</exclude>
+                    <exclude>com/intellij/codeInsight/intention/**</exclude>
+                    <exclude>com/intellij/codeInsight/inline/**</exclude>
+                    <exclude>com/intellij/codeInsight/editorActions/**</exclude>
+                    <exclude>com/intellij/codeInsight/generation/**</exclude>
+                    <exclude>com/intellij/codeInsight/documentation/**</exclude>
+                    <exclude>com/intellij/codeInsight/hint/**</exclude>
+                    <exclude>com/intellij/codeInsight/navigation/**</exclude>
+                    <exclude>com/intellij/codeInsight/codeVision/**</exclude>
+                    <exclude>com/intellij/codeInsight/lookup/**</exclude>
+                    <exclude>com/intellij/codeInsight/actions/**</exclude>
+                    <exclude>com/intellij/codeInsight/highlighting/**</exclude>
+                    <exclude>com/intellij/codeInsight/folding/**</exclude>
+                    <exclude>com/intellij/codeInspection/ex/**</exclude>
+                    <exclude>com/intellij/codeInspection/ui/**</exclude>
+                    <exclude>com/intellij/codeInspection/reference/**</exclude>
+                    <!-- Non-formatter IDE, workspace, UI & diagnostics subsystems -->
+                    <exclude>com/intellij/platform/workspace/**</exclude>
+                    <exclude>com/intellij/platform/ide/**</exclude>
+                    <exclude>com/intellij/ide/util/**</exclude>
+                    <exclude>com/intellij/ide/bookmark/**</exclude>
+                    <exclude>com/intellij/ide/impl/**</exclude>
+                    <exclude>com/intellij/ide/projectWizard/**</exclude>
+                    <exclude>com/intellij/ide/structureView/**</exclude>
+                    <exclude>com/intellij/ide/starters/**</exclude>
+                    <exclude>com/intellij/ide/fileTemplates/**</exclude>
+                    <exclude>com/intellij/ide/lightEdit/**</exclude>
+                    <exclude>com/intellij/ide/scratch/**</exclude>
+                    <exclude>com/intellij/ui/components/**</exclude>
+                    <exclude>com/intellij/ui/dsl/**</exclude>
+                    <exclude>com/intellij/lang/documentation/**</exclude>
+                    <exclude>com/intellij/openapi/projectRoots/**</exclude>
+                    <exclude>com/intellij/openapi/diff/**</exclude>
+                    <exclude>com/intellij/openapi/observable/**</exclude>
+                    <exclude>com/intellij/diagnostic/hprof/**</exclude>
+                    <exclude>com/jetbrains/fus/**</exclude>
+                    <!-- ServiceLoader descriptors whose provider classes are excluded above -->
+                    <exclude>META-INF/services/java.nio.file.spi.FileSystemProvider</exclude>
+                    <exclude>META-INF/services/com.intellij.util.io.ArchiveBackend</exclude>
+                    <exclude>META-INF/services/com.intellij.platform.workspace.**</exclude>
+                    <exclude>META-INF/services/kotlinx.coroutines.CoroutineExceptionHandler</exclude>
+                    <exclude>META-INF/services/io.ktor.client.HttpClientEngineContainer</exclude>
+                    <exclude>META-INF/services/kotlin.metadata.internal.extensions.MetadataExtensions</exclude>
+                    <exclude>META-INF/services/org.freedesktop.dbus.spi.transport.ITransportProvider</exclude>
+                    <exclude>META-INF/services/org.jetbrains.jps.model.ex.JpsReferenceCustomFactory</exclude>
+                    <exclude>META-INF/services/org.jetbrains.jps.model.serialization.JpsModelSerializerExtension</exclude>
+                    <exclude>META-INF/services/org.jetbrains.jps.model.serialization.impl.JpsSerializationViaWorkspaceModel</exclude>
+                    <exclude>META-INF/services/org.jetbrains.kotlin.gradle.**</exclude>
+                    <exclude>META-INF/services/org.jetbrains.kotlin.idea.gradleTooling.**</exclude>
                   </excludes>
                 </filter>
               </filters>
