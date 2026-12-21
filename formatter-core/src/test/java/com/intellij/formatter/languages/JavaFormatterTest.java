@@ -179,6 +179,7 @@ class JavaFormatterTest {
                 public class Test {
                     /**
                      * Method description.
+                     *
                      * @param x input
                      * @return result
                      */

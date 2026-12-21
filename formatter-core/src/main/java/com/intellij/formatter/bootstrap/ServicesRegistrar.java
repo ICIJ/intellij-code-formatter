@@ -165,6 +165,10 @@ public class ServicesRegistrar {
         tryRegisterReadActionCache(application);
         tryRegisterPluginProblemReporter(application);
 
+        // Required by Java FormatCommentsProcessor / JDParser when formatting Javadoc comments
+        tryRegisterService(application, "com.intellij.ide.todo.TodoConfiguration",
+                           "com.intellij.formatter.services.formatting.MinimalTodoConfiguration", "TodoConfiguration");
+
         debug(COMPONENT, "Application services registered");
     }
 
